@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
-import { BriefcaseBusiness, Clock3, Code2, Mail, MapPin, Plus, Users, Waypoints } from 'lucide-react'
+import { ArrowRight, BriefcaseBusiness, Clock3, Code2, Mail, MapPin, Users, Waypoints } from 'lucide-react'
+import { Link } from 'react-router-dom'
 import Seo from '../components/Seo'
 import { siteConfig } from '../data/siteData'
 import { listOpenRoles, type CareerRole } from '../lib/careerRoles'
@@ -8,11 +9,11 @@ import './Career.css'
 
 const careerDescription = 'Explore open roles at Marvel Softwares, meet the teams behind our software, and apply with your resume.'
 
-function applicationHref(title?: string) {
-  const subject = title ? `Application — ${title}` : 'Open application — Marvel Softwares'
+function openApplicationHref() {
+  const subject = 'Open application — Marvel Softwares'
   const body = [
     'Hi Marvel Softwares team,', '',
-    title ? `I would like to apply for the ${title} role.` : 'I would like to introduce myself for a future opening.',
+    'I would like to introduce myself for a future opening.',
     '', 'Name:', 'Current location:', 'Portfolio / GitHub / LinkedIn:', '', 'My resume is attached.',
   ].join('\n')
   return `mailto:${siteConfig.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`
@@ -24,61 +25,37 @@ const culture = [
   { icon: Waypoints, title: 'Learn together', text: 'Pair on a tricky problem, share a prototype or talk through a decision in code review.' },
 ]
 
-interface RoleListingProps {
-  role: CareerRole
-  isOpen: boolean
-  onToggle: () => void
+export function CareerRoleMeta({ role }: { role: CareerRole }) {
+  return (
+    <div className="career-meta">
+      <span><MapPin aria-hidden="true" />{role.location}</span>
+      <span><BriefcaseBusiness aria-hidden="true" />{role.employment_type}</span>
+      {role.experience && <span><Clock3 aria-hidden="true" />{role.experience}</span>}
+    </div>
+  )
 }
 
-function RoleListing({ role, isOpen, onToggle }: RoleListingProps) {
-  const triggerId = `role-${role.id}-trigger`
-  const panelId = `role-${role.id}-panel`
-
+function RoleListing({ role }: { role: CareerRole }) {
+  const path = `/career/${encodeURIComponent(role.id)}`
   return (
-    <article id={`role-${role.id}`} className="career-listing" data-open={isOpen || undefined}>
-      <button
-        id={triggerId}
-        type="button"
-        className="career-listing-trigger"
-        aria-expanded={isOpen}
-        aria-controls={panelId}
-        onClick={onToggle}
-      >
-        <div className="career-listing-copy">
-          <span className="career-department">{role.department}</span>
-          <h3>{role.title}</h3>
-          <div className="career-meta">
-            <span><MapPin />{role.location}</span>
-            <span><BriefcaseBusiness />{role.employment_type}</span>
-            {role.experience && <span><Clock3 />{role.experience}</span>}
-          </div>
-        </div>
-        <span className="career-disclosure" aria-hidden="true"><Plus /></span>
-      </button>
-      <div
-        id={panelId}
-        className="career-listing-details"
-        role="region"
-        aria-labelledby={triggerId}
-        hidden={!isOpen}
-      >
-        <p>{role.summary}</p>
-        {role.skills.length > 0 && (
-          <ul className="career-skills" aria-label="Skills">{role.skills.map(skill => <li key={skill}>{skill}</li>)}</ul>
-        )}
-        <a className="career-button" href={applicationHref(role.title)} aria-label={`Apply for ${role.title} by email`}>
-          <Mail /> Apply by email
-        </a>
+    <article id={`role-${role.id}`} className="career-listing">
+      <div className="career-listing-copy">
+        <span className="career-department">{role.department}</span>
+        <h3>{role.title}</h3>
+        <CareerRoleMeta role={role} />
+        <p className="career-listing-summary">{role.summary}</p>
       </div>
+      <Link to={path} className="career-button" aria-label={`View details and apply for ${role.title}`}>
+        View role &amp; apply <ArrowRight aria-hidden="true" />
+      </Link>
     </article>
   )
 }
 
-export default function Career() {
+export function CareerOpenings({ homepage = false }: { homepage?: boolean }) {
   const [roles, setRoles] = useState<CareerRole[]>([])
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading')
   const [department, setDepartment] = useState('')
-  const [openRoleId, setOpenRoleId] = useState<string | null>(null)
   const [retry, setRetry] = useState(0)
 
   useEffect(() => {
@@ -117,6 +94,46 @@ export default function Career() {
   const visible = selected ? roles.filter(role => role.department === selected) : roles
 
   return (
+      <section id={homepage ? 'careers' : 'open-roles'} className="career-openings career-container" aria-labelledby="open-roles-heading">
+        <div className="career-openings-head">
+          <h2 id="open-roles-heading">{homepage ? <>Careers at <em>Marvel Softwares</em></> : <>Open <em>roles</em></>}</h2>
+          {status === 'ready' && departments.length > 1 && (
+            <label className="career-filter">Department
+              <select value={selected} onChange={e => setDepartment(e.target.value)}>
+                <option value="">All departments</option>
+                {departments.map(name => <option key={name}>{name}</option>)}
+              </select>
+            </label>
+          )}
+        </div>
+
+        {status === 'loading' && <div className="career-message" role="status">Loading openings…</div>}
+        {status === 'error' && (
+          <div className="career-message" role="status">
+            <h3>We couldn’t load the openings.</h3>
+            <p>Try again or <a className="career-text-link" href={openApplicationHref()}>email your resume</a>.</p>
+            <button className="career-text-link" onClick={() => { setStatus('loading'); setRetry(n => n + 1) }}>Try again</button>
+          </div>
+        )}
+        {status === 'ready' && (roles.length ? (
+          <>
+            <p className="career-count" aria-live="polite">{visible.length} {visible.length === 1 ? 'opening' : 'openings'}{selected ? ` in ${selected}` : ' across the team'}</p>
+            <div className="career-list">
+              {visible.map(role => <RoleListing key={role.id} role={role} />)}
+            </div>
+          </>
+        ) : (
+          <div className="career-message" role="status">
+            <h3>No open roles right now</h3>
+            <p>Future openings will appear here. You can also <a className="career-text-link" href={openApplicationHref()}>email an open application</a>.</p>
+          </div>
+        ))}
+      </section>
+  )
+}
+
+export default function Career() {
+  return (
     <div className="career-page">
       <Seo title="Careers | Marvel Softwares" description={careerDescription} path="/career"
         keywords="Marvel Softwares careers, software jobs, engineering careers, Nagercoil" />
@@ -134,48 +151,7 @@ export default function Career() {
         </div>
       </section>
 
-      <section id="open-roles" className="career-openings career-container" aria-labelledby="open-roles-heading">
-        <div className="career-openings-head">
-          <h2 id="open-roles-heading">Open <em>roles</em></h2>
-          {status === 'ready' && departments.length > 1 && (
-            <label className="career-filter">Department
-              <select value={selected} onChange={e => { setDepartment(e.target.value); setOpenRoleId(null) }}>
-                <option value="">All departments</option>
-                {departments.map(name => <option key={name}>{name}</option>)}
-              </select>
-            </label>
-          )}
-        </div>
-
-        {status === 'loading' && <div className="career-message" role="status">Loading openings…</div>}
-        {status === 'error' && (
-          <div className="career-message" role="status">
-            <h3>We couldn’t load the openings.</h3>
-            <p>You can retry or send your resume directly to our team.</p>
-            <button className="career-text-link" onClick={() => { setStatus('loading'); setRetry(n => n + 1) }}>Try again</button>
-          </div>
-        )}
-        {status === 'ready' && (roles.length ? (
-          <>
-            <p className="career-count" aria-live="polite">{visible.length} {visible.length === 1 ? 'opening' : 'openings'}{selected ? ` in ${selected}` : ' across the team'}</p>
-            <div className="career-list">
-              {visible.map(role => (
-                <RoleListing
-                  key={role.id}
-                  role={role}
-                  isOpen={openRoleId === role.id}
-                  onToggle={() => setOpenRoleId(current => current === role.id ? null : role.id)}
-                />
-              ))}
-            </div>
-          </>
-        ) : (
-          <div className="career-message" role="status">
-            <h3>No open roles right now</h3>
-            <p>Future openings will appear here. You can also send us an open application.</p>
-          </div>
-        ))}
-      </section>
+      <CareerOpenings />
 
       <section className="career-culture" aria-labelledby="career-culture-title">
         <div className="career-container">
@@ -190,7 +166,7 @@ export default function Career() {
         <div className="career-container career-invite-inner">
           <div><h2 id="career-invite-title">Have a different role in mind?</h2>
             <p>Send your resume and tell us what you’d like to work on.</p></div>
-          <a className="career-button" href={applicationHref()}><Mail /> Send an open application</a>
+          <a className="career-button" href={openApplicationHref()}><Mail aria-hidden="true" /> Send an open application</a>
         </div>
       </section>
     </div>

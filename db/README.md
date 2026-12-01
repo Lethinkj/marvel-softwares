@@ -106,8 +106,22 @@ SELECT * FROM dev_view_daily_traffic;
 
 ## Careers publishing
 
-1. Run [career_roles_migration.sql](./career_roles_migration.sql) in the Supabase project used by the website. Run it again when upgrading from the earlier publisher-password version. The migration is repeatable, preserves edited roles, and replaces the old publisher policy with existing-admin-session functions.
+1. Run [career_roles_migration.sql](./career_roles_migration.sql) in the Supabase project used by the website. Re-run the latest version to add the **Delete** action to an existing installation. The migration preserves edited and deleted roles.
 2. Sign in to the existing admin dashboard and open **Career openings**. The migration validates the current `dev_admin_sessions` token inside PostgreSQL, so there is no additional publisher account or password prompt.
-3. Choose **New role** or edit a draft, select **Show on the public careers page**, then **Save role**. Clear that checkbox to withdraw a listing. Each published role accepts applications through the website’s contact email.
+3. Choose **New role** or edit a draft, select **Show on the public careers page**, then **Save role**. Clear that checkbox to withdraw a listing.
+4. To remove a listing from both the public site and the admin list, choose **Delete** and confirm. Applications already received for the role remain in the inbox.
 
 The public site reads published records from Supabase when the page opens, when a visitor returns to the tab and once a minute while it is visible. Publishing a role requires no site rebuild.
+
+### Job applications
+
+1. After the roles migration, run [career_applications_migration.sql](./career_applications_migration.sql) in the same Supabase project.
+2. Create or invite each hiring reviewer in **Authentication → Users**. Use a confirmed email/password account. In the SQL Editor, allow that user’s UUID:
+   ```sql
+   INSERT INTO public.dev_career_reviewers (user_id)
+   VALUES ('reviewer-auth-user-uuid')
+   ON CONFLICT DO NOTHING;
+   ```
+3. In the existing dashboard, open **Career openings → Applications** and sign in with that reviewer account. The inbox uses a separate, temporary Supabase Auth session so candidate details are readable only by allowlisted reviewers. To remove access, delete the user’s row from `dev_career_reviewers`.
+
+Published roles have a details page and an application form. The form saves the candidate’s contact details, resume link, and optional note. General open applications still use the contact email.

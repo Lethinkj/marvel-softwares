@@ -18,6 +18,7 @@ import UpcomingProjects from '../components/UpcomingProjects'
 import ContactSection from '../components/ContactSection'
 import CTASection from '../components/CTASection'
 import PricingPlans from '../components/PricingPlans'
+import { CareerOpenings } from './Career'
 import { projects } from '../data/siteData'
 import { trackCtaClick, trackProjectPreview } from '../utils/analytics'
 
@@ -556,6 +557,10 @@ export const Home: React.FC = () => {
         <Testimonials />
       </section>
       */}
+
+      <div className="career-page">
+        <CareerOpenings homepage />
+      </div>
 
       {/* ============ L. CONTACT US ============ */}
       <section id="contact" aria-labelledby="contact-heading" className="section section-warm">

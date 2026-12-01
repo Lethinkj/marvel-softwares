@@ -15,10 +15,15 @@ CREATE TABLE IF NOT EXISTS public.dev_career_roles (
     updated_at timestamptz NOT NULL DEFAULT now()
 );
 
+ALTER TABLE public.dev_career_roles ADD COLUMN IF NOT EXISTS deleted_at timestamptz;
+
 CREATE OR REPLACE FUNCTION public.dev_stamp_career_role()
 RETURNS trigger LANGUAGE plpgsql SET search_path = '' AS $$
 BEGIN
     NEW.updated_at := clock_timestamp();
+    IF NEW.deleted_at IS NOT NULL THEN
+        NEW.is_published := false;
+    END IF;
     IF NOT NEW.is_published THEN
         NEW.published_at := NULL;
     ELSIF TG_OP = 'INSERT' OR NOT OLD.is_published THEN
@@ -38,7 +43,7 @@ GRANT SELECT ON public.dev_career_roles TO anon, authenticated;
 
 DROP POLICY IF EXISTS career_read_open ON public.dev_career_roles;
 CREATE POLICY career_read_open ON public.dev_career_roles FOR SELECT TO anon, authenticated
-USING (is_published);
+USING (is_published AND deleted_at IS NULL);
 
 DROP POLICY IF EXISTS career_publisher ON public.dev_career_roles;
 
@@ -93,6 +98,7 @@ BEGIN
     PERFORM public.dev_require_admin_session();
     RETURN QUERY
     SELECT * FROM public.dev_career_roles
+    WHERE deleted_at IS NULL
     ORDER BY is_published DESC, updated_at DESC, id;
 END;
 $$;
@@ -158,7 +164,7 @@ BEGIN
         summary = p_summary,
         skills = p_skills,
         is_published = p_is_published
-    WHERE id = p_id AND updated_at = p_expected_updated_at
+    WHERE id = p_id AND updated_at = p_expected_updated_at AND deleted_at IS NULL
     RETURNING * INTO saved_role;
 
     IF saved_role.id IS NULL THEN
@@ -168,13 +174,39 @@ BEGIN
 END;
 $$;
 
+CREATE OR REPLACE FUNCTION public.dev_delete_career_role(
+    p_id text,
+    p_expected_updated_at timestamptz
+)
+RETURNS void
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+BEGIN
+    PERFORM public.dev_require_admin_session();
+    -- Keep the role ID so applications remain attached and seed jobs aren't re-created.
+    UPDATE public.dev_career_roles
+    SET deleted_at = clock_timestamp(), is_published = false
+    WHERE id = p_id AND updated_at = p_expected_updated_at AND deleted_at IS NULL;
+
+    IF NOT FOUND AND NOT EXISTS (
+        SELECT 1 FROM public.dev_career_roles WHERE id = p_id AND deleted_at IS NOT NULL
+    ) THEN
+        RAISE EXCEPTION 'career_role_conflict';
+    END IF;
+END;
+$$;
+
 REVOKE ALL ON FUNCTION public.dev_require_admin_session() FROM PUBLIC;
 REVOKE ALL ON FUNCTION public.dev_list_career_roles() FROM PUBLIC;
 REVOKE ALL ON FUNCTION public.dev_create_career_role(text, text, text, text, text, text, text, text[], boolean) FROM PUBLIC;
 REVOKE ALL ON FUNCTION public.dev_update_career_role(text, timestamptz, text, text, text, text, text, text, text[], boolean) FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.dev_delete_career_role(text, timestamptz) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION public.dev_list_career_roles() TO anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.dev_create_career_role(text, text, text, text, text, text, text, text[], boolean) TO anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.dev_update_career_role(text, timestamptz, text, text, text, text, text, text, text[], boolean) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.dev_delete_career_role(text, timestamptz) TO anon, authenticated;
 
 INSERT INTO public.dev_career_roles (id, title, department, employment_type, location, experience, summary, skills)
 VALUES

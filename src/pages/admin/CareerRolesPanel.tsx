@@ -3,6 +3,7 @@ import { ExternalLink, Plus } from 'lucide-react'
 import { supabase } from '../../lib/supabase'
 import { ADMIN_SESSION_HEADER } from '../../utils/adminAuth'
 import type { CareerRole } from '../../lib/careerRoles'
+import CareerApplicationsInbox from './CareerApplicationsInbox'
 
 interface Props {
   token: string
@@ -40,7 +41,9 @@ function RoleManager({ token, refreshKey }: Props) {
   const [revision, setRevision] = useState(0)
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
+  const [deletingId, setDeletingId] = useState<string | null>(null)
   const [loadError, setLoadError] = useState('')
+  const [deleteError, setDeleteError] = useState('')
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
 
@@ -74,6 +77,35 @@ function RoleManager({ token, refreshKey }: Props) {
     setError('')
     setNotice('')
     setEditor({ id: role?.id ?? crypto.randomUUID(), role })
+  }
+
+  async function deleteRole(role: CareerRole) {
+    if (editor || deletingId !== null) return
+    if (!window.confirm(`Delete “${role.title}”? The listing will be removed. Existing applications will be kept.`)) return
+
+    setDeleteError('')
+    setNotice('')
+    setDeletingId(role.id)
+    try {
+      const { error } = await supabase.rpc('dev_delete_career_role', {
+        p_id: role.id,
+        p_expected_updated_at: role.updated_at,
+      }).setHeader(ADMIN_SESSION_HEADER, token)
+      if (error?.message.includes('career_role_conflict')) {
+        setDeleteError('This role changed before it could be deleted. Review the refreshed listing before trying again.')
+        setRevision(n => n + 1)
+      } else if (error) {
+        throw error
+      } else {
+        setRoles(current => current.filter(item => item.id !== role.id))
+        setNotice(`“${role.title}” was deleted.`)
+        setRevision(n => n + 1)
+      }
+    } catch (cause) {
+      setDeleteError(careerDatabaseError(cause, 'Couldn’t confirm that the listing was deleted. Please try again.'))
+    } finally {
+      setDeletingId(null)
+    }
   }
 
   async function save(event: FormEvent<HTMLFormElement>) {
@@ -179,8 +211,9 @@ function RoleManager({ token, refreshKey }: Props) {
       <section className={panel} aria-labelledby="career-admin-list">
         <div className="flex items-center justify-between gap-3">
           <h2 id="career-admin-list" className="text-lg font-bold">Role listings</h2>
-          {!editor && <button className="admin-btn-navy" onClick={() => edit()}><Plus size={16} /> New role</button>}
+          {!editor && <button className="admin-btn-navy" disabled={deletingId !== null} onClick={() => edit()}><Plus size={16} /> New role</button>}
         </div>
+        {deleteError && <p role="alert" className="text-rose-700">{deleteError}</p>}
         {loading ? <p role="status">Loading roles…</p> : loadError ? (
           <div role="alert">
             <p>{loadError}</p>
@@ -197,7 +230,18 @@ function RoleManager({ token, refreshKey }: Props) {
                 <span className={`rounded-full px-3 py-1 text-sm ${role.is_published ? 'bg-green-50 text-green-800' : 'bg-slate-100 text-slate-700'}`}>
                   {role.is_published ? 'Published' : 'Draft'}
                 </span>
-                <button className="admin-btn-outline" disabled={!!editor} aria-label={`Edit ${role.title}`} onClick={() => edit(role)}>Edit</button>
+                <div className="flex flex-wrap gap-2">
+                  {role.is_published && (
+                    <a className="admin-btn-outline" href={`/career/${encodeURIComponent(role.id)}`} target="_blank" rel="noreferrer"
+                      aria-label={`View ${role.title}`}>View <ExternalLink size={14} aria-hidden="true" /></a>
+                  )}
+                  <button type="button" className="admin-btn-outline" disabled={!!editor || deletingId !== null}
+                    aria-label={`Edit ${role.title}`} onClick={() => edit(role)}>Edit</button>
+                  <button type="button" className="admin-btn-outline" disabled={!!editor || deletingId !== null}
+                    aria-label={`Delete ${role.title}`} onClick={() => void deleteRole(role)}>
+                    <span className="text-rose-700">{deletingId === role.id ? 'Deleting…' : 'Delete'}</span>
+                  </button>
+                </div>
               </li>
             ))}
           </ul>
@@ -208,14 +252,27 @@ function RoleManager({ token, refreshKey }: Props) {
 }
 
 export default function CareerRolesPanel(props: Props) {
+  const [view, setView] = useState<'roles' | 'applications'>('roles')
+
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div><h1 className="text-2xl font-bold">Career openings</h1>
-          <p className="mt-1 text-slate-600">Publish vacancies, update role details or move a listing back to drafts.</p></div>
+          <p className="mt-1 text-slate-600">Create, publish, edit or delete job listings.</p></div>
         <a className="admin-btn-outline" href="/career" target="_blank" rel="noreferrer"><ExternalLink size={16} /> View careers page</a>
       </div>
-      <RoleManager {...props} />
+      <div className="flex flex-wrap gap-2" role="group" aria-label="Careers tools">
+        <button type="button" className={view === 'roles' ? 'admin-btn-navy' : 'admin-btn-outline'}
+          aria-pressed={view === 'roles'} onClick={() => setView('roles')}>Role listings</button>
+        <button type="button" className={view === 'applications' ? 'admin-btn-navy' : 'admin-btn-outline'}
+          aria-pressed={view === 'applications'} onClick={() => setView('applications')}>Applications</button>
+      </div>
+      <div hidden={view !== 'roles'} className={view === 'roles' ? 'space-y-5' : undefined}>
+        <RoleManager {...props} />
+      </div>
+      <div hidden={view !== 'applications'}>
+        <CareerApplicationsInbox refreshKey={props.refreshKey} />
+      </div>
     </div>
   )
 }

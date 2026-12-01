@@ -26,6 +26,7 @@ const SECTIONS_IN_ORDER = [
   { id: 'upcoming-projects', nav: 'projects' },
   { id: 'clients', nav: 'projects' },
   { id: 'testimonials', nav: 'projects' },
+  { id: 'careers', nav: 'careers' },
   { id: 'contact', nav: 'contact' },
 ]
 
@@ -80,6 +81,7 @@ export function Navbar() {
         services: 0,
         team: 0,
         projects: 0,
+        careers: 0,
         contact: 0,
       }
 

@@ -1,13 +1,14 @@
 import { lazy, Suspense } from 'react'
 import { Routes, Route, Navigate } from 'react-router-dom'
 import Layout from './components/Layout'
+import Career from './pages/Career'
 import Home from './pages/Home'
 import { ROUTE_AUTH, ROUTE_CONSOLE, GATEWAY_PREFIX } from './utils/adminAuth'
 
 const Faq = lazy(() => import('./pages/Faq'))
 const Build = lazy(() => import('./pages/Build'))
 const Plans = lazy(() => import('./pages/Plans'))
-const Career = lazy(() => import('./pages/Career'))
+const CareerRoleDetails = lazy(() => import('./pages/CareerRoleDetails'))
 const AdminLogin = lazy(() => import('./pages/admin/AdminLogin'))
 const AdminDashboard = lazy(() => import('./pages/admin/AdminDashboard'))
 
@@ -101,11 +102,12 @@ function App() {
             </Suspense>
           }
         />
+        <Route path="/career" element={<Career />} />
         <Route
-          path="/career"
+          path="/career/:roleId"
           element={
             <Suspense fallback={<PageFallback />}>
-              <Career />
+              <CareerRoleDetails />
             </Suspense>
           }
         />

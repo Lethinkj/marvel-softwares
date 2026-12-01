@@ -288,19 +288,20 @@ export const StaggeredMenu: React.FC<StaggeredMenuProps> = ({
       e.preventDefault()
       const targetId = it.link.replace(/^(\/)?#/, '')
       const el = document.getElementById(targetId)
+      closeMenu()
       if (el) {
-        const headerOffset = 70
-        const elementPosition = el.getBoundingClientRect().top
-        const offsetPosition = elementPosition + window.pageYOffset - headerOffset
-        window.scrollTo({
-          top: offsetPosition,
-          behavior: 'smooth',
+        // Wait for the drawer to release the page's scroll lock before measuring the section.
+        requestAnimationFrame(() => {
+          const distance = el.getBoundingClientRect().top - 70
+          window.scrollTo({
+            top: window.scrollY + distance,
+            behavior: Math.abs(distance) > window.innerHeight * 2 ? 'instant' : 'smooth',
+          })
         })
         window.history.pushState(null, '', `#${targetId}`)
       } else {
         navigate(`/#${targetId}`)
       }
-      closeMenu()
     } else if (it.link.startsWith('/') && !it.link.startsWith('//')) {
       if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return
       e.preventDefault()

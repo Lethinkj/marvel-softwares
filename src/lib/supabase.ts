@@ -10,3 +10,15 @@ if (!supabaseUrl || !supabaseAnonKey) {
 export const hasSupabaseConfig = Boolean(supabaseUrl && supabaseAnonKey)
 
 export const supabase = createClient(supabaseUrl || 'https://placeholder.supabase.co', supabaseAnonKey || 'placeholder')
+
+// Candidate data uses verified Supabase Auth, separate from the existing dashboard session.
+export function createCareerReviewClient() {
+  return createClient(supabaseUrl || 'https://placeholder.supabase.co', supabaseAnonKey || 'placeholder', {
+    auth: {
+      storageKey: 'marvel-career-review',
+      persistSession: false,
+      autoRefreshToken: false,
+      detectSessionInUrl: false,
+    },
+  })
+}
