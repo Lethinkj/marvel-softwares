@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { navLinks, siteConfig } from '../data/siteData'
 import { useMediaQuery } from '../hooks/useMediaQuery'
 import { StaggeredMenu, type StaggeredMenuItem, type StaggeredMenuSocialItem } from './StaggeredMenu'
@@ -34,12 +34,14 @@ export function Navbar() {
   const [isScrolled, setIsScrolled] = useState(false)
 
   const navigate = useNavigate()
+  const { pathname } = useLocation()
+  const currentNav = pathname === '/' ? activeSection : pathname.replace(/\/$/, '')
   const isDesktop = useMediaQuery('(min-width: 1024px)')
 
   const menuItems: StaggeredMenuItem[] = navLinks.map((link) => ({
     label: link.label,
     link: link.href,
-    ariaLabel: `Go to ${link.label} section`,
+    ariaLabel: link.label,
   }))
 
   const socialItems: StaggeredMenuSocialItem[] = [
@@ -54,6 +56,7 @@ export function Navbar() {
       const scrollY = window.scrollY
       setIsScrolled(scrollY > 12)
 
+      if (pathname !== '/') return
       if (scrollY < 120) {
         setActiveSection('home')
         return
@@ -110,7 +113,7 @@ export function Navbar() {
     handleScroll()
     window.addEventListener('scroll', handleScroll, { passive: true })
     return () => window.removeEventListener('scroll', handleScroll)
-  }, [])
+  }, [pathname])
 
   const handleNavClick = (e: React.MouseEvent<HTMLAnchorElement>, href: string) => {
     e.preventDefault()
@@ -209,13 +212,18 @@ export function Navbar() {
               >
                 {navLinks.map((link) => {
                   const targetId = link.href.replace(/^#/, '')
-                  const active = activeSection === targetId
+                  const active = currentNav === targetId
+                  const sectionLink = link.href.startsWith('#')
                   return (
-                    <a
+                    <Link
                       key={link.href}
-                      href={link.href}
+                      to={sectionLink ? `/${link.href}` : link.href}
                       aria-current={active ? 'page' : undefined}
-                      onClick={(e) => handleNavClick(e, link.href)}
+                      onClick={(e) => {
+                        if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
+                        if (sectionLink) handleNavClick(e, link.href)
+                        else trackSectionNavigation(targetId.slice(1), 'navbar')
+                      }}
                       className={`nav-pill-link relative transition-colors duration-200 ${
                         active ? 'nav-pill-link--active' : ''
                       }`}
@@ -227,7 +235,7 @@ export function Navbar() {
                       }}
                     >
                       <span>{link.label}</span>
-                    </a>
+                    </Link>
                   )
                 })}
               </nav>
@@ -241,7 +249,7 @@ export function Navbar() {
                 showLogo={false}
                 items={menuItems}
                 socialItems={socialItems}
-                activeSection={activeSection}
+                activeSection={currentNav}
                 displaySocials={true}
                 displayItemNumbering={false}
                 accentColor="#0057E7"

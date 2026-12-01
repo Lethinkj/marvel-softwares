@@ -301,9 +301,10 @@ export const StaggeredMenu: React.FC<StaggeredMenuProps> = ({
         navigate(`/#${targetId}`)
       }
       closeMenu()
-    } else if (it.link === '/') {
+    } else if (it.link.startsWith('/') && !it.link.startsWith('//')) {
+      if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return
       e.preventDefault()
-      navigate('/')
+      navigate(it.link)
       window.scrollTo({ top: 0, behavior: 'smooth' })
       closeMenu()
     } else {

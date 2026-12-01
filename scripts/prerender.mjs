@@ -26,6 +26,15 @@ const routes = [
     isFaq: false,
   },
   {
+    path: '/career',
+    title: 'Careers | Marvel Softwares',
+    description: 'Explore open roles at Marvel Softwares, meet the teams behind our software, and apply with your resume.',
+    keywords: 'Marvel Softwares careers, software jobs, engineering careers, Nagercoil',
+    h1: 'Careers at Marvel Softwares',
+    lead: 'Explore current openings or send an open application to the Marvel Softwares team.',
+    isFaq: false,
+  },
+  {
     path: '/faq',
     title: 'Frequently Asked Questions (FAQ) | Marvel Softwares',
     description:

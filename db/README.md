@@ -103,3 +103,11 @@ FROM dev_view_section_engagement;
 ```sql
 SELECT * FROM dev_view_daily_traffic;
 ```
+
+## Careers publishing
+
+1. Run [career_roles_migration.sql](./career_roles_migration.sql) in the Supabase project used by the website. Run it again when upgrading from the earlier publisher-password version. The migration is repeatable, preserves edited roles, and replaces the old publisher policy with existing-admin-session functions.
+2. Sign in to the existing admin dashboard and open **Career openings**. The migration validates the current `dev_admin_sessions` token inside PostgreSQL, so there is no additional publisher account or password prompt.
+3. Choose **New role** or edit a draft, select **Show on the public careers page**, then **Save role**. Clear that checkbox to withdraw a listing. Each published role accepts applications through the website’s contact email.
+
+The public site reads published records from Supabase when the page opens, when a visitor returns to the tab and once a minute while it is visible. Publishing a role requires no site rebuild.

@@ -101,7 +101,6 @@ function App() {
             </Suspense>
           }
         />
-        {/* Unlinked /career — intentionally NOT added to navLinks/Navbar/Footer */}
         <Route
           path="/career"
           element={

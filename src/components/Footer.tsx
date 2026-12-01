@@ -160,13 +160,17 @@ export function Footer() {
             <ul className="footer-col-list">
               {footerNavLinks.map((link) => (
                 <li key={link.href}>
-                  <a
-                    href={link.href}
-                    onClick={(e) => scrollToSection(e, link.href)}
+                  <Link
+                    to={link.href.startsWith('#') ? `/${link.href}` : link.href}
+                    onClick={(e) => {
+                      if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
+                      if (link.href.startsWith('#')) scrollToSection(e, link.href)
+                      else trackSectionNavigation(link.label.toLowerCase(), 'footer')
+                    }}
                     className="footer-link"
                   >
                     {footerLinkLabels[link.href] ?? link.label}
-                  </a>
+                  </Link>
                 </li>
               ))}
             </ul>

@@ -91,7 +91,7 @@ export default function AdminLogin() {
 
     try {
       const res = await verifyAdminCredentials(identifier, password)
-      if (!res.success || !res.admin) {
+      if (!res.success) {
         if (res.isBlocked) {
           setIsIpBlocked(true)
           setBlockSecondsRemaining(res.remainingSeconds || 900)
@@ -104,8 +104,11 @@ export default function AdminLogin() {
         return
       }
 
-      // Auto route to dashboard immediately
-      createAdminSession(res.admin)
+      if (!res.admin) {
+        throw new Error('Authenticated administrator data is unavailable.')
+      }
+
+      await createAdminSession(res.admin)
       navigate(ROUTE_CONSOLE, { replace: true })
     } catch {
       setError('An error occurred during authentication. Please retry.')

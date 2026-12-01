@@ -2,6 +2,7 @@ import { useState, useEffect, useMemo, useCallback } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
   LayoutDashboard,
+  BriefcaseBusiness,
   MessageSquareText,
   Eye,
   ShieldAlert,
@@ -70,9 +71,10 @@ import {
   type AuditLog,
   type IpBlockRecord,
 } from '../../utils/adminAuth'
+import CareerRolesPanel from './CareerRolesPanel'
 import './admin.css'
 
-type TabType = 'overview' | 'inquiries' | 'telemetry' | 'admins' | 'audit' | 'security'
+type TabType = 'careers' | 'overview' | 'inquiries' | 'telemetry' | 'admins' | 'audit' | 'security'
 
 export default function AdminDashboard() {
   const navigate = useNavigate()
@@ -196,6 +198,7 @@ export default function AdminDashboard() {
   // Periodic session verification & inactivity monitor
   useEffect(() => {
     const onUserInteraction = () => {
+      updateSessionActivity()
       setLastActiveTime(Date.now())
       setIdleSecondsRemaining(Math.floor(INACTIVITY_TIMEOUT_MS / 1000))
     }
@@ -209,8 +212,6 @@ export default function AdminDashboard() {
         handleAutoLogout('session_expired')
         return
       }
-
-      updateSessionActivity()
 
       setIdleSecondsRemaining((prev) => {
         if (prev <= 1) {
@@ -679,6 +680,13 @@ export default function AdminDashboard() {
               )}
             </button>
 
+            <button
+              onClick={() => { setActiveTab('careers'); setIsSidebarOpen(false) }}
+              className={`admin-nav-btn ${activeTab === 'careers' ? 'admin-nav-btn--active' : ''}`}
+            >
+              <span className="flex items-center gap-3"><BriefcaseBusiness className="w-4 h-4" /> Career openings</span>
+            </button>
+
             {/* Tab: Telemetry Stream */}
             <button
               onClick={() => {
@@ -889,6 +897,9 @@ export default function AdminDashboard() {
         {/* Content Container */}
         <main className="p-4 sm:p-8 space-y-8 flex-1">
           {/* ========================================================================= */}
+          {activeTab === 'careers' && (
+            <CareerRolesPanel token={session.token} refreshKey={refreshKey} />
+          )}
           {/* TAB 1: EXECUTIVE OVERVIEW */}
           {/* ========================================================================= */}
           {activeTab === 'overview' && (

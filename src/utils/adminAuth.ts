@@ -145,6 +145,7 @@ export interface VisitorRecord {
 export const GATEWAY_PREFIX = '/_k9x_gateway_92a7'
 export const ROUTE_AUTH = `${GATEWAY_PREFIX}/auth`
 export const ROUTE_CONSOLE = `${GATEWAY_PREFIX}/console`
+export const ADMIN_SESSION_HEADER = 'x-marvel-admin-session'
 
 // Storage keys (localStorage — used for active session token only)
 const STORAGE_ACTIVE_TOKEN = 'dev_admin_current_token'
@@ -156,6 +157,7 @@ const STORAGE_IP_BLOCKS = 'dev_admin_ip_blocks'
 const STORAGE_AUDIT = 'dev_admin_audit_logs'
 const STORAGE_INQUIRIES = 'ms-project-inquiries'
 const STORAGE_TELEMETRY = 'dev_telemetry_events'
+let lastSessionActivityWrite = 0
 
 // Inactivity timeout: 15 minutes
 export const INACTIVITY_TIMEOUT_MS = 15 * 60 * 1000
@@ -724,7 +726,7 @@ export async function getSessionsFromDB(): Promise<AdminSession[]> {
   }
 }
 
-export function createAdminSession(admin: AdminUser): AdminSession {
+export async function createAdminSession(admin: AdminUser): Promise<AdminSession> {
   const now = Date.now()
   const expiresAt = new Date(now + 12 * 60 * 60 * 1000).toISOString()
   const token = generateToken()
@@ -749,7 +751,7 @@ export function createAdminSession(admin: AdminUser): AdminSession {
   }
 
   // Insert into dev_admin_sessions table in Supabase
-  supabase
+  await supabase
     .from('dev_admin_sessions')
     .insert({
       session_id: sessionId,
@@ -761,7 +763,6 @@ export function createAdminSession(admin: AdminUser): AdminSession {
       last_activity_at: session.last_activity_at,
       expires_at: session.expires_at,
     })
-    .then(() => {})
 
   const sessions = getAllSessions()
   // Append new session to table
@@ -833,6 +834,9 @@ export function getCurrentAdminSession(): AdminSession | null {
 
 export function updateSessionActivity(): void {
   try {
+    const now = Date.now()
+    if (now - lastSessionActivityWrite < 5000) return
+
     const activeToken =
       sessionStorage.getItem(STORAGE_ACTIVE_TOKEN) || localStorage.getItem(STORAGE_ACTIVE_TOKEN)
     if (!activeToken) return
@@ -840,8 +844,9 @@ export function updateSessionActivity(): void {
     const sessions = getAllSessions()
     const session = sessions.find((s) => s.token === activeToken)
     if (session && !session.is_revoked) {
-      session.last_activity_at = new Date().toISOString()
+      session.last_activity_at = new Date(now).toISOString()
       localStorage.setItem(STORAGE_SESSIONS, JSON.stringify(sessions))
+      lastSessionActivityWrite = now
     }
   } catch {
     // Non-blocking
