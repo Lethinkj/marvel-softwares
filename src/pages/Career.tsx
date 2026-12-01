@@ -1,13 +1,10 @@
 import { useEffect, useState } from 'react'
-import { ArrowRight, BriefcaseBusiness, Clock3, Code2, Mail, MapPin, Users, Waypoints } from 'lucide-react'
+import { ArrowRight, BriefcaseBusiness, Clock3, MapPin } from 'lucide-react'
 import { Link } from 'react-router-dom'
-import Seo from '../components/Seo'
 import { siteConfig } from '../data/siteData'
 import { listOpenRoles, type CareerRole } from '../lib/careerRoles'
 import { hasSupabaseConfig } from '../lib/supabase'
 import './Career.css'
-
-const careerDescription = 'Explore open roles at Marvel Softwares, meet the teams behind our software, and apply with your resume.'
 
 function openApplicationHref() {
   const subject = 'Open application — Marvel Softwares'
@@ -18,12 +15,6 @@ function openApplicationHref() {
   ].join('\n')
   return `mailto:${siteConfig.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`
 }
-
-const culture = [
-  { icon: Code2, title: 'Own a feature', text: 'Follow a piece of work from the first sketch through development, release and feedback.' },
-  { icon: Users, title: 'Work across disciplines', text: 'Work directly with designers, engineers and the people who use what we build.' },
-  { icon: Waypoints, title: 'Learn together', text: 'Pair on a tricky problem, share a prototype or talk through a decision in code review.' },
-]
 
 export function CareerRoleMeta({ role }: { role: CareerRole }) {
   return (
@@ -129,46 +120,5 @@ export function CareerOpenings({ homepage = false }: { homepage?: boolean }) {
           </div>
         ))}
       </section>
-  )
-}
-
-export default function Career() {
-  return (
-    <div className="career-page">
-      <Seo title="Careers | Marvel Softwares" description={careerDescription} path="/career"
-        keywords="Marvel Softwares careers, software jobs, engineering careers, Nagercoil" />
-      <section className="career-hero" aria-labelledby="career-title">
-        <div className="career-container career-hero-grid">
-          <div className="career-hero-heading">
-            <p className="career-kicker">Careers at Marvel Softwares</p>
-            <h1 id="career-title">Build software.<br /><em>Grow with us.</em></h1>
-          </div>
-          <img className="career-hero-visual" src="/images/hero/career-growth.avif" alt="" width="1672" height="941" fetchPriority="high" />
-          <div className="career-hero-content">
-            <p className="career-lead">Join the designers and engineers building websites, business software and AI tools for the people who use them every day.</p>
-            <a className="career-button" href="#open-roles">Explore open roles</a>
-          </div>
-        </div>
-      </section>
-
-      <CareerOpenings />
-
-      <section className="career-culture" aria-labelledby="career-culture-title">
-        <div className="career-container">
-          <h2 id="career-culture-title">Life at <em>Marvel</em></h2>
-          <div className="career-values">{culture.map(({ icon: Icon, title, text }) => (
-            <article key={title}><Icon aria-hidden="true" /><h3>{title}</h3><p>{text}</p></article>
-          ))}</div>
-        </div>
-      </section>
-
-      <section className="career-invite" aria-labelledby="career-invite-title">
-        <div className="career-container career-invite-inner">
-          <div><h2 id="career-invite-title">Have a different role in mind?</h2>
-            <p>Send your resume and tell us what you’d like to work on.</p></div>
-          <a className="career-button" href={openApplicationHref()}><Mail aria-hidden="true" /> Send an open application</a>
-        </div>
-      </section>
-    </div>
   )
 }

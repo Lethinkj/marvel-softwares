@@ -1,7 +1,6 @@
 import { lazy, Suspense } from 'react'
 import { Routes, Route, Navigate } from 'react-router-dom'
 import Layout from './components/Layout'
-import Career from './pages/Career'
 import Home from './pages/Home'
 import { ROUTE_AUTH, ROUTE_CONSOLE, GATEWAY_PREFIX } from './utils/adminAuth'
 
@@ -103,15 +102,15 @@ function App() {
             </Suspense>
           }
         />
-             {/* <Route path="/career" element={<Career />} />
-              <Route
-                path="/career/:roleId"
-                element={
-                  <Suspense fallback={<PageFallback />}>
-                    <CareerRoleDetails />
-                  </Suspense>
-                } 
-        /> */}
+        <Route path="/career" element={<Navigate to="/#careers" replace />} />
+        <Route
+          path="/career/:roleId"
+          element={
+            <Suspense fallback={<PageFallback />}>
+              <CareerRoleDetails />
+            </Suspense>
+          }
+        />
         {/* Fallback route */}
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>

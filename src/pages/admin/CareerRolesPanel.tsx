@@ -259,7 +259,7 @@ export default function CareerRolesPanel(props: Props) {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div><h1 className="text-2xl font-bold">Career openings</h1>
           <p className="mt-1 text-slate-600">Create, publish, edit or delete job listings.</p></div>
-        <a className="admin-btn-outline" href="/career" target="_blank" rel="noreferrer"><ExternalLink size={16} /> View careers page</a>
+        <a className="admin-btn-outline" href="/#careers" target="_blank" rel="noreferrer"><ExternalLink size={16} /> View careers section</a>
       </div>
       <div className="flex flex-wrap gap-2" role="group" aria-label="Careers tools">
         <button type="button" className={view === 'roles' ? 'admin-btn-navy' : 'admin-btn-outline'}
