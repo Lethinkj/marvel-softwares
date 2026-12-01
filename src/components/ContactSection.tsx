@@ -193,7 +193,6 @@ export const ContactSection: React.FC = () => {
                     id={`${formId}-name`}
                     required
                     className={`field-input${errors.name ? ' field-error' : ''}`}
-                    placeholder="Your full name"
                     value={name}
                     onChange={(e) => {
                       setName(e.target.value)
@@ -216,7 +215,7 @@ export const ContactSection: React.FC = () => {
                       type="tel"
                       required
                       className={`field-input${errors.phone ? ' field-error' : ''}`}
-                      placeholder="+91 98765 43210"
+        
                       value={phone}
                       onChange={(e) => {
                         setPhone(e.target.value)
@@ -237,7 +236,7 @@ export const ContactSection: React.FC = () => {
                       type="email"
                       required
                       className={`field-input${errors.email ? ' field-error' : ''}`}
-                      placeholder="name@company.com"
+                     
                       value={email}
                       onChange={(e) => {
                         setEmail(e.target.value)
@@ -324,7 +323,7 @@ export const ContactSection: React.FC = () => {
                       id={`${formId}-otherProjectType`}
                       required
                       className={`field-input${errors.otherProjectType ? ' field-error' : ''}`}
-                      placeholder="Please describe your project type"
+                      
                       value={otherProjectType}
                       onChange={(e) => {
                         setOtherProjectType(e.target.value)
@@ -349,7 +348,7 @@ export const ContactSection: React.FC = () => {
                     id={`${formId}-message`}
                     required
                     className={`field-textarea${errors.message ? ' field-error' : ''}`}
-                    placeholder="Tell us about your project goals, features, and timeline..."
+                    
                     value={message}
                     onChange={(e) => {
                       setMessage(e.target.value)

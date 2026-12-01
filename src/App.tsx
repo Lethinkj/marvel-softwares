@@ -76,6 +76,7 @@ function App() {
 
       {/* Public Marketing Website Routes */}
       <Route element={<Layout />}>
+
         <Route path="/" element={<Home />} />
         <Route
           path="/faq"
@@ -102,15 +103,15 @@ function App() {
             </Suspense>
           }
         />
-        <Route path="/career" element={<Career />} />
-        <Route
-          path="/career/:roleId"
-          element={
-            <Suspense fallback={<PageFallback />}>
-              <CareerRoleDetails />
-            </Suspense>
-          }
-        />
+             {/* <Route path="/career" element={<Career />} />
+              <Route
+                path="/career/:roleId"
+                element={
+                  <Suspense fallback={<PageFallback />}>
+                    <CareerRoleDetails />
+                  </Suspense>
+                } 
+        /> */}
         {/* Fallback route */}
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>
